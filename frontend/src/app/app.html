@@ -1,0 +1,302 @@
+
+<div class="app-container">
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">✦</span>
+      <span>Invoice<span class="brand-highlight">AI</span></span>
+    </div>
+    <span class="header-label">SMART INVOICE MANAGEMENT</span>
+  </header>
+
+  <main class="main-content">
+
+    <!-- Welcome -->
+    <section class="welcome">
+      <div>
+        <span class="eyebrow">AI-POWERED AUTOMATION</span>
+        <h1>Invoice Processor</h1>
+        <p>Upload, extract, review and approve your invoices.</p>
+      </div>
+      <div class="user-avatar">A</div>
+    </section>
+
+    <!-- Dashboard Statistics -->
+    <section class="stats-grid">
+
+      <div class="stat-card">
+        <span>Total Invoices</span>
+        <h2>{{ invoices.length }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>Processing</span>
+        <h2>{{ invoices.filter(i => i.status === 'PROCESSING').length }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>Pending Review</span>
+        <h2>{{ invoices.filter(i => i.status === 'PENDING_REVIEW').length }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>Approved</span>
+        <h2>{{ invoices.filter(i => i.status === 'APPROVED').length }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>Rejected</span>
+        <h2>{{ invoices.filter(i => i.status === 'REJECTED').length }}</h2>
+      </div>
+
+    </section>
+
+    <!-- Upload Invoice -->
+    <section class="upload-card">
+
+      <div class="section-heading">
+        <div>
+          <h2>Upload Invoice</h2>
+          <p>Choose a PDF or image to get started.</p>
+        </div>
+        <span class="file-icon">PDF / IMG</span>
+      </div>
+
+      <div class="upload-area"
+           (dragover)="onDragOver($event)"
+           (drop)="onDrop($event)">
+
+        <div class="upload-icon">↑</div>
+        <h3>Drop your invoice here</h3>
+        <p>or browse files from your computer</p>
+
+        <input
+          type="file"
+          id="invoiceFile"
+          accept=".pdf,.png,.jpg,.jpeg"
+          (change)="onFileSelected($event)"
+        />
+
+        <label for="invoiceFile" class="browse-button">
+          Browse Files
+        </label>
+
+        <p class="file-note">Supported formats: PDF, PNG, JPG | Maximum 10 MB</p>
+      </div>
+
+      <p class="selected-file" *ngIf="selectedFile">
+        Selected: {{ selectedFile.name }}
+      </p>
+
+      <p class="error-message" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </p>
+
+      <p class="success-message" *ngIf="successMessage">
+        {{ successMessage }}
+      </p>
+
+      <div class="bottom-actions">
+        <span>
+          {{ selectedFile ? 'File selected' : 'No invoice selected' }}
+        </span>
+
+        <button
+          [disabled]="!selectedFile || isUploading"
+          (click)="uploadInvoice()">
+
+          {{ isUploading ? 'Uploading...' : 'Upload & Process' }}
+
+        </button>
+      </div>
+
+    </section>
+
+    <!-- Invoice List -->
+    <section class="invoice-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Invoice Management</h2>
+          <p>View and manage all uploaded invoices.</p>
+        </div>
+
+        <button class="refresh-button" (click)="loadInvoices()">
+          ↻ Refresh
+        </button>
+      </div>
+
+      <div class="empty-state" *ngIf="invoices.length === 0">
+        <h3>No invoices found</h3>
+        <p>Upload your first invoice to get started.</p>
+      </div>
+
+      <div class="invoice-list" *ngIf="invoices.length > 0">
+
+        <div class="invoice-card" *ngFor="let invoice of invoices">
+
+          <!-- Invoice Header -->
+          <div class="invoice-header">
+            <div>
+              <h3>{{ invoice.originalFileName }}</h3>
+              <p>Invoice ID: #{{ invoice.id }}</p>
+            </div>
+
+            <span class="status-badge"
+                  [ngClass]="invoice.status.toLowerCase()">
+              {{ invoice.status.replace('_', ' ') }}
+            </span>
+          </div>
+
+          <!-- Extracted Details -->
+          <div class="invoice-details">
+
+            <div class="detail-item">
+              <span>Vendor Name</span>
+              <strong>{{ invoice.vendorName || 'Processing...' }}</strong>
+              <small *ngIf="invoice.vendorConfidence !== null">
+                Confidence: {{ invoice.vendorConfidence }}%
+              </small>
+            </div>
+
+            <div class="detail-item">
+              <span>Amount</span>
+              <strong>
+                {{ invoice.amount !== null
+                  ? (invoice.amount | currency:'INR':'symbol':'1.2-2')
+                  : 'Processing...' }}
+              </strong>
+              <small *ngIf="invoice.amountConfidence !== null">
+                Confidence: {{ invoice.amountConfidence }}%
+              </small>
+            </div>
+
+            <div class="detail-item">
+              <span>Invoice Date</span>
+              <strong>{{ invoice.invoiceDate || 'Processing...' }}</strong>
+              <small *ngIf="invoice.dateConfidence !== null">
+                Confidence: {{ invoice.dateConfidence }}%
+              </small>
+            </div>
+
+          </div>
+
+          <!-- Human Review -->
+          <div class="review-section"
+               *ngIf="invoice.status === 'PENDING_REVIEW'">
+
+            <h4>Human Review</h4>
+            <p>Verify the extracted information and make corrections if needed.</p>
+
+            <div class="review-fields">
+
+              <div>
+                <label>Vendor Name</label>
+                <input
+                  type="text"
+                  [value]="invoice.vendorName || ''"
+                  #vendor
+                />
+              </div>
+
+              <div>
+                <label>Amount</label>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [value]="invoice.amount ?? ''"
+                  #amount
+                />
+              </div>
+
+              <div>
+                <label>Invoice Date</label>
+                <input
+                  type="date"
+                  [value]="invoice.invoiceDate || ''"
+                  #invoiceDate
+                />
+              </div>
+
+            </div>
+
+            <div class="review-actions">
+
+              <button
+                class="save-button"
+                (click)="reviewInvoice(
+                  invoice.id,
+                  vendor.value,
+                  +amount.value,
+                  invoiceDate.value
+                )">
+                Save Changes
+              </button>
+
+              <button
+                class="approve-button"
+                (click)="approveInvoice(invoice.id)">
+                ✓ Approve
+              </button>
+
+              <button
+                class="reject-button"
+                (click)="rejectInvoice(invoice.id)">
+                ✕ Reject
+              </button>
+
+            </div>
+
+          </div>
+
+          <!-- Processing Message -->
+          <div class="processing-message"
+               *ngIf="invoice.status === 'PROCESSING'">
+            <span>⏳</span>
+            AI processing is in progress. Refresh to check the result.
+          </div>
+
+          <!-- Final Status -->
+          <div class="final-status"
+               *ngIf="invoice.status === 'APPROVED'">
+            ✓ This invoice has been approved.
+          </div>
+
+          <div class="final-status rejected"
+               *ngIf="invoice.status === 'REJECTED'">
+            ✕ This invoice has been rejected.
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Workflow Information -->
+    <section class="info-grid">
+
+      <div class="info-card">
+        <span class="info-number">01</span>
+        <h3>Upload</h3>
+        <p>Select your invoice document.</p>
+      </div>
+
+      <div class="info-card">
+        <span class="info-number">02</span>
+        <h3>AI Extraction</h3>
+        <p>Extract vendor, amount and date.</p>
+      </div>
+
+      <div class="info-card">
+        <span class="info-number">03</span>
+        <h3>Human Approval</h3>
+        <p>Review and approve the final record.</p>
+      </div>
+
+    </section>
+
+  </main>
+</div>
