@@ -146,3 +146,99 @@ It does not yet perform actual OCR or extract text directly from uploaded PDF or
 ## Conclusion
 
 This project demonstrates a Human-in-the-Loop invoice processing workflow by combining a web-based interface, REST APIs, asynchronous processing, and database management. It provides a foundation for building more advanced AI-powered document processing systems.
+
+## Engineering & AI Log
+
+### 1. Technology Stack
+
+- Frontend: Angular, TypeScript, HTML and CSS.
+- Backend: Java 21 and Spring Boot 4.2.0.
+- Database: MySQL 8.0.
+- ORM: Spring Data JPA.
+- API: REST APIs.
+- Build tool: Maven.
+- AI development assistance: ChatGPT.
+
+The frontend is organized as an Angular application, while the backend follows a layered structure with controllers, services, repositories and entities.
+
+### 2. AI Integration
+
+This project uses simulated AI extraction, which is permitted under Option 3 of the assignment.
+
+The `InvoiceAIService.java` class simulates invoice extraction using predefined values after approximately three seconds.
+
+The service extracts or assigns:
+- Vendor name
+- Invoice amount
+- Invoice date
+- Confidence score for each field
+
+The processing is performed asynchronously using Spring's `@Async` functionality.
+
+No external AI model or provider API key is currently used. The database password is supplied to Spring Boot through the `DB_PASSWORD` environment variable.
+
+### 3. Rejected Code and Improvement
+
+During development, I identified that using arrow functions directly inside Angular template expressions for calculating invoice statistics was not a suitable approach.
+
+Representative rejected pattern:
+
+```typescript
+{{ invoices.filter(i => i.status === 'APPROVED').length }}
+```
+
+Instead, I moved the calculation logic into TypeScript getter methods in `app.ts`, such as:
+
+- `totalInvoices`
+- `processingCount`
+- `pendingCount`
+- `approvedCount`
+- `rejectedCount`
+
+This keeps the Angular templates cleaner and makes the dashboard easier to maintain.
+
+### 4. Design Choices
+
+**Why asynchronous processing?**
+
+Invoice extraction can take time. Instead of keeping the upload request waiting for the entire extraction process, the backend first saves the invoice with PROCESSING status and then starts background processing using `@Async`.
+
+**How the UI handles application states:**
+
+- PROCESSING: Indicates that invoice processing is in progress.
+- PENDING_REVIEW: Displays extracted information in editable fields.
+- APPROVED: Indicates that the user approved the invoice.
+- REJECTED: Indicates that the user rejected the invoice.
+
+The human reviewer can correct extracted information before approving the invoice.
+
+### 5. Hardest Bug and Solution
+
+One of the challenges during development was integrating the Angular frontend with the Spring Boot backend and ensuring that invoice status changes were correctly reflected in the dashboard.
+
+I also encountered issues while testing multipart file uploads through PowerShell.
+
+I addressed these issues by:
+- Configuring Angular's HTTP client.
+- Correcting the frontend API integration.
+- Implementing multipart file upload handling.
+- Using asynchronous invoice processing.
+- Testing the upload, review, approval and rejection APIs.
+- Verifying that updated invoice records were saved in MySQL.
+
+The final tests confirmed that invoice uploads, human review, approval and rejection worked successfully.
+
+### 6. Use of ChatGPT
+
+ChatGPT was used as a development assistant for understanding requirements, generating initial code structures, debugging errors, improving frontend integration, preparing documentation and explaining technical concepts.
+
+The implementation, integration, testing and final project decisions were reviewed during development.
+
+### 7. Current Limitations
+
+- AI extraction uses predefined simulated values instead of actual OCR.
+- Confidence scores are simulated.
+- External AI model integration is not implemented.
+- Internal extraction failure retry functionality is not yet implemented.
+
+These features can be considered for future improvements.
